@@ -131,6 +131,8 @@ This prints unresolved local targets for the whole repo:
 python3 - <<'PY'
 import glob, os, re, urllib.parse
 for f in glob.glob('**/*.md', recursive=True):
+    if f in ('AGENTS.md', 'CLAUDE.md'):
+        continue  # not published; contains placeholder paths
     t = open(f, encoding='utf-8').read()
     for m in re.findall(r'src="([^"]+)"', t) + re.findall(r'\]\(([^)\s]+)\)', t) + re.findall(r'href="([^"]+)"', t):
         if re.match(r'(https?:|mailto:|#)', m):
