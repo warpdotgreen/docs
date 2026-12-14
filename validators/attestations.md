@@ -70,7 +70,7 @@ On the new screen, you'll have a QR icon in the top right corner - press on it, 
 If you can't view 'qr.png', simply copy the JSON string after 'QR code data' and put it into any QR code generator (such as [this one](https://www.qr-code-generator.com/)). Scan the resulting QR code with Ozone. **DO NOT** simply copy the hash/JSON - the `"bridge": true` part of the JSON tells Ozone to use a special signing method.
 {% endhint %}
 
-After following the on-screen instructions (tap Tangem card, enter PIN, etc.), you'll see a box saying 'Signature' that contains JSON. Your attestation is a string in the following format: `{validator_index}-{signature}`. Take both values from the JSON and send them for verification.
+After following the on-screen instructions (tap Tangem card, enter PIN, etc.), you'll see a box saying 'Signature' that contains JSON. Your attestation is a string in the following format: `{validator_index}-{signature}`, with both values taken from the JSON. Submit it as described in [Submitting attestations](#submitting-attestations).
 
 Example attestation:
 
@@ -99,7 +99,6 @@ Message hash: e9a9144b1d4455448cf317b4d5da231c0e0893355c323e438ac1e3234f7fc7e9
 Signature is valid!
 ```
 
-Once validator 0 verifies an attestation,  he will reach with a 'check' emoji to the message containing it. Any validator is welcome to verify any attestations and react the same way.
 
 ## EVM attestation
 
@@ -113,3 +112,13 @@ The attestation uses the same `{validator_index}-{signature}` format as the Chia
 {% hint style="info" %}
 The attestations service also checks each Chia attestation against the cold XCH key registered for your validator index, and accepts only one attestation per validator, chain, and challenge.
 {% endhint %}
+
+## Submitting attestations
+
+Submit each Chia and EVM attestation to the attestations service ([source](https://github.com/warpdotgreen/attestations-api)). It exposes:
+
+* `GET /challenge`: the current challenge, as `week`, `challenge`, `time_proof` (the block height and explorer links), and `created_at`.
+* `POST /attestation`: submits an attestation for the current challenge. The JSON body is `{"chain_type": "chia", "attestation": "{validator_index}-{signature}"}`, with `chain_type` set to `evm` for the EVM attestation. If the signature does not verify against your registered cold key or address, or an attestation for that chain and challenge already exists, the service returns HTTP 400 with the reason.
+* `GET /overview`: recent challenges and the attestations submitted for each.
+
+During deployment, there is no service challenge: validator 0 creates one with `rekey create-challenge`, and you send your Chia attestation to validator 0, who verifies it with `rekey verify-challenge` and reacts with a 'check' emoji to the message containing it. Any validator may verify any attestation and react the same way.
