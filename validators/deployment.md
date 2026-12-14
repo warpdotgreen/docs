@@ -189,13 +189,22 @@ Where `[chain-id]` is either 'eth' or 'bse.' For each EVM network, you can go on
 * `portal_address`: The address of the portal. In the deploy command output, you can find it under `Tx 2: deploy TransparentUpgradeableProxy` as `Predicted address`.
 * `erc20_bridge_address`: The address of the `ERC20Bridge` contract. It's the `Predicted address` under `Tx 3: deploy ERC20Bridge`.
 * `millieth_address`: The address of the `MilliETH` contract. It's the `Predicted address` under `Tx 0: deploy MilliETH`.
-* `portal_impl_codehash`: The keccak-256 hash of the runtime bytecode of the Portal logic contract (the `Predicted address` under `Tx 1: deploy Portal`), i.e., the implementation that the proxy at `portal_address` points to. Before signing any message from that chain, the validator reads the proxy's current implementation and compares its code hash with this value; on a mismatch, it holds the message instead of signing it. After an approved portal upgrade, update this value to the hash of the new implementation.
+* `portal_impl_codehash`: The keccak-256 hash of the runtime bytecode of the Portal logic contract (the `Predicted address` under `Tx 1: deploy Portal`), i.e., the implementation that the proxy at `portal_address` points to. The bytecode can only be read once validator 0 has executed the deployment, so fill this value in after that (see below). Before signing a message from or to that chain, the validator reads the implementation behind the proxy and compares its code hash with this value: for a message from the chain, at the block that contains the message; for a message to the chain, at the latest block. On a mismatch, it holds the message and does not sign it. After an approved portal upgrade, update this value to the hash of the new implementation.
 
 {% hint style="info" %}
 To allow the Portal contract to be updated, it'll be deployed behind a standard proxy called "TransparentUpgradeableProxy." The address of the 'Portal' contract is the 'logic address' (it implements the current logic of the portal, which means the address can change). However, when specifying the portal address, always refer to the address of the proxy contract, as that is the contract that runs the logic (e.g., sends and receives messages).
 {% endhint %}
 
-Once the transaction has enough confirmations, it will be executed by validator 0. You'll then be able to fill in the last two config values, `eth.min_height` and `bse.min_height`. Their value should be the block that the contract deployment transaction was confirmed at.
+Once the transaction has enough confirmations, it will be executed by validator 0. You'll then be able to fill in the remaining config values:
+
+* `eth.min_height` and `bse.min_height`: the block that the contract deployment transaction was confirmed at.
+* `eth.portal_impl_codehash` and `bse.portal_impl_codehash`: read the implementation address from the proxy and hash its code. For example, with Foundry's `cast`:
+
+```bash
+cast keccak $(cast code $(cast implementation [portal-address] --rpc-url [rpc-url]) --rpc-url [rpc-url])
+```
+
+Check that the implementation address `cast implementation` returns is the Portal logic address from the deploy command output.
 
 ## Step 3: Run validator
 
@@ -234,7 +243,8 @@ The control channel can only pause and resume signing. It cannot make the valida
 Before signing a message, the validator re-checks it against the chain it came from, using the routes in the config (`xch.portal_launcher_id` and, for `eth` and `bse`, `portal_address`, `erc20_bridge_address`, `millieth_address`, and `portal_impl_codehash`). Only messages created by the bridge apps are signed:
 
 * From Chia: the message must come from a CAT burner (unwrapping an ERC-20) or a locker (wrapping a CAT or XCH) whose puzzles, destination, receiver, and amount match the configured routes. For a locker, the WrappedCAT contract on the destination chain must also match the expected bytecode and settings.
-* From Ethereum or Base: the portal implementation must match `portal_impl_codehash`, and the message must come from the configured `ERC20Bridge` (wrapping an ERC-20 or ether) or from a WrappedCAT contract (unwrapping a CAT), with the transaction's amounts, tip, and balance changes matching the message.
+* From or to Ethereum or Base: the portal implementation on that chain must match `portal_impl_codehash`.
+* From Ethereum or Base: the message must come from the configured `ERC20Bridge` (wrapping an ERC-20 or ether) or from a WrappedCAT contract (unwrapping a CAT), with the transaction's amounts, tip, and balance changes matching the message.
 
 Each check ends in one of four results, which are written to the validator log:
 
