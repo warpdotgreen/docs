@@ -233,10 +233,19 @@ At startup, `listen` exits with an error if `nostr.control_stop_authors` or `nos
 Signing is gated by a Nostr control channel. Before signing or broadcasting a signature, the validator fetches text notes written by the keys in `nostr.control_stop_authors` and `nostr.control_start_authors` and decides whether it may continue:
 
 * A stop note is a note from a stop author whose entire text is `stop <id>`. A start note is a note from a start author whose entire text is `start <id>`. Any other note is ignored.
-* The validator signs only if there is at least one stop note, the set of stop ids is exactly the set of start ids, and every stop note is matched by a start note with the same id dated no more than 120 seconds before it (an older start cannot cancel a later stop). In every other case, signing stops. In particular, with no stop notes at all, the validator does not sign.
-* Notes dated more than 120 seconds in the future are ignored until the clock catches up, so a stop can be prepared in advance.
+* The validator signs only when all of these hold: (1) at least one stop note exists; (2) every stop note has a start note with the same id, dated no earlier than 120 seconds before the stop (an older start cannot cancel a later stop); (3) no start note has an id without a stop note. Ids are compared case-insensitively. In every other case, it does not sign.
+* A note dated more than 120 seconds ahead of the validator's clock is ignored until the clock is within 120 seconds of that date.
 * Every stop note seen is saved to the `stops` file, so it still applies if it later disappears from the relays.
 * The notes are read from `nostr.control_relays` if set, otherwise from `nostr.relays`. At least `nostr.control_relay_quorum` relays (default 5, or all relays if fewer are configured) must answer; otherwise, the validator stops signing until they do.
+
+A newly deployed validator does not sign until a stop author has published `stop <id>` and a start author has published `start <id>` with the same id. Authors publish notes with:
+
+```
+python3 cli.py control stop [id]
+python3 cli.py control start [id]
+```
+
+Each command asks for the author's Nostr mnemonic, refuses a key that is not in the matching author list, and publishes the note to the control relays. To sign on one machine and publish from another, use `control sign-stop` / `control sign-start`, then pass a file containing the printed event JSON (or `-` to read it from standard input) to `control publish-signed-stop` / `control publish-signed-start`.
 
 The control channel can only pause and resume signing. It cannot make the validator sign anything that the spend policy below would refuse.
 
