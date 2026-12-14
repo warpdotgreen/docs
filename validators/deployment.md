@@ -87,7 +87,8 @@ In the root of the 'cli' local copy, create a file called 'config.json' and past
     "per_message_toll": 1000000000,
     "portal_launcher_id": "",
     "min_height": 0,
-    "sign_min_height": 0
+    "sign_min_height": 0,
+    "monitoring_url": ""
   },
   "eth": {
     "rpc_url": "",
@@ -98,9 +99,12 @@ In the root of the 'cli' local copy, create a file called 'config.json' and past
     "create_call_address": "0x7cbB62EaA69F79e6873cD1ecB2392971036cFAa4",
     "portal_address": "",
     "erc20_bridge_address": "",
+    "millieth_address": "",
+    "portal_impl_codehash": "",
     "wei_per_message_toll": 10000000000000,
     "min_height": 0,
-    "sign_min_height": 0
+    "sign_min_height": 0,
+    "monitoring_url": ""
   },
   "bse": {
     "rpc_url": "",
@@ -112,13 +116,17 @@ In the root of the 'cli' local copy, create a file called 'config.json' and past
     "create_call_address": "0x9b35Af71d77eaf8d7e40252370304687390A1A52",
     "portal_address": "",
     "erc20_bridge_address": "",
+    "millieth_address": "",
+    "portal_impl_codehash": "",
     "wei_per_message_toll": 10000000000000,
     "min_height": 0,
     "sign_min_height": 0
   },
   "nostr": {
     "my_mnemonic": "",
-    "relays": []
+    "relays": [],
+    "control_stop_authors": [],
+    "control_start_authors": []
   }
 }
 ```
@@ -134,6 +142,7 @@ After all validators have submitted their details, validator 0 will send a messa
 * `xch.portal_keys` and `xch.multisig_keys`
 * `eth.hot_addresses` = `bse.hot_addresses`
 * `nostr.relays`
+* `nostr.control_stop_authors` and `nostr.control_start_authors`: the Nostr public keys (64-character hex) allowed to stop and start signing. Both lists must be non-empty and must not share a key. See [Control channel](#control-channel) below.
 
 The message will also contain a list of public keys to add to your Nostr server whitelist. At this point, you may can set:
 
@@ -148,6 +157,7 @@ The message will also contain a list of public keys to add to your Nostr server 
 * `eth.rpc_url`: Point this to your Ethereum RPC URL.
   * If you're on testnet and waiting for your node to sync, you can set the value to an Alchemy/Infura/etc. RPC URL. However, please make sure to make it point to your node later, as you should test your whole infrastructure.
 * `eth.sign_min_height` and `bse.sign_min_height`: The minimum number of confirmations a message needs to have on L1 for it to be signed. Please see [this post](https://jumpcrypto.com/writing/bridging-and-finality-op-and-arb/) about finality. For mainnet, set this value to 64 (2 epochs). For testnet, set the value to 10 (\~2 minutes) for Base and 64 for Ethereum (Sepolia).
+* `xch.monitoring_url` and `eth.monitoring_url` (optional): Your Chia and Ethereum monitoring URLs for the validator status page. When set, the validator reports its current Chia height every 120 seconds and its Ethereum height every 60 seconds, doing the same job as `monitor-chia.sh` and `monitor-eth.sh` from the [monitoring](https://github.com/warpdotgreen/monitoring) repository. Leave a value empty to turn that report off. Base is not monitored, so there is no `bse.monitoring_url`.
 * `bse.rpc_url`: You can create a Coinbase Cloud account [here](https://portal.cloud.coinbase.com/). You'll be allowed to create a node for free (i.e., get an API key).
   * For mainnet, the value should look like this: `https://api.developer.coinbase.com/rpc/v1/base/[api-key]`
   * For testnet, please ensure that you select 'Base Sepolia' (i.e., testnet) before copying the URL. It's somewhere on the page, and the default is mainnet even if you 'created' a testnet node. The value should look like this: `https://api.developer.coinbase.com/rpc/v1/base-sepolia/[api-key]`
@@ -178,6 +188,8 @@ Where `[chain-id]` is either 'eth' or 'bse.' For each EVM network, you can go on
 
 * `portal_address`: The address of the portal. In the deploy command output, you can find it under `Tx 2: deploy TransparentUpgradeableProxy` as `Predicted address`.
 * `erc20_bridge_address`: The address of the `ERC20Bridge` contract. It's the `Predicted address` under `Tx 3: deploy ERC20Bridge`.
+* `millieth_address`: The address of the `MilliETH` contract. It's the `Predicted address` under `Tx 0: deploy MilliETH`.
+* `portal_impl_codehash`: The keccak-256 hash of the runtime bytecode of the Portal logic contract (the `Predicted address` under `Tx 1: deploy Portal`), i.e., the implementation that the proxy at `portal_address` points to. Before signing any message from that chain, the validator reads the proxy's current implementation and compares its code hash with this value; on a mismatch, it holds the message instead of signing it. After an approved portal upgrade, update this value to the hash of the new implementation.
 
 {% hint style="info" %}
 To allow the Portal contract to be updated, it'll be deployed behind a standard proxy called "TransparentUpgradeableProxy." The address of the 'Portal' contract is the 'logic address' (it implements the current logic of the portal, which means the address can change). However, when specifying the portal address, always refer to the address of the proxy contract, as that is the contract that runs the logic (e.g., sends and receives messages).
@@ -187,8 +199,46 @@ Once the transaction has enough confirmations, it will be executed by validator 
 
 ## Step 3: Run validator
 
+Before starting, create an empty file named `stops` in the same folder as `config.json` (the root of the 'cli' local copy, or `/app` when using the Docker image):
+
+```bash
+touch stops
+```
+
+The validator uses this file to remember stop notes from the control channel (see below). If the file is missing, the validator logs `WARNING: Could not find the 'stops' file in the app's folder; please create an empty one` and keeps stop notes in memory only, so they are forgotten on restart. If the file exists but is not valid, the validator stops signing until it is fixed.
+
 You're now ready to run the validator software! Start it using:
 
 ```
 python3 cli.py listen
 ```
+
+{% hint style="info" %}
+At startup, `listen` checks the control channel settings (`nostr.control_stop_authors`, `nostr.control_start_authors`) as well as `xch.portal_launcher_id` and the `portal_address`, `erc20_bridge_address`, `millieth_address`, and `portal_impl_codehash` values for both `eth` and `bse`. If any of them is missing or invalid, it exits with an error.
+{% endhint %}
+
+## Control channel
+
+Signing is gated by a Nostr control channel. Before signing or broadcasting a signature, the validator fetches text notes written by the keys in `nostr.control_stop_authors` and `nostr.control_start_authors` and decides whether it may continue:
+
+* A stop note is a note from a stop author whose entire text is `stop <id>`. A start note is a note from a start author whose entire text is `start <id>`. Any other note is ignored.
+* The validator signs only if there is at least one stop note, the set of stop ids is exactly the set of start ids, and every stop note is matched by a start note with the same id dated no more than 120 seconds before it (an older start cannot cancel a later stop). In every other case, signing stops. In particular, with no stop notes at all, the validator does not sign.
+* Notes dated more than 120 seconds in the future are ignored until the clock catches up, so a stop can be prepared in advance.
+* Every stop note seen is saved to the `stops` file, so it still applies if it later disappears from the relays.
+* The notes are read from `nostr.control_relays` if set, otherwise from `nostr.relays`. At least `nostr.control_relay_quorum` relays (default 5, or all relays if fewer are configured) must answer; otherwise, the validator stops signing until they do.
+
+The control channel can only pause and resume signing. It cannot make the validator sign anything that the spend policy below would refuse.
+
+## Spend policy
+
+Before signing a message, the validator re-checks it against the chain it came from, using the routes in the config (`xch.portal_launcher_id` and, for `eth` and `bse`, `portal_address`, `erc20_bridge_address`, `millieth_address`, and `portal_impl_codehash`). Only messages created by the bridge apps are signed:
+
+* From Chia: the message must come from a CAT burner (unwrapping an ERC-20) or a locker (wrapping a CAT or XCH) whose puzzles, destination, receiver, and amount match the configured routes. For a locker, the WrappedCAT contract on the destination chain must also match the expected bytecode and settings.
+* From Ethereum or Base: the portal implementation must match `portal_impl_codehash`, and the message must come from the configured `ERC20Bridge` (wrapping an ERC-20 or ether) or from a WrappedCAT contract (unwrapping a CAT), with the transaction's amounts, tip, and balance changes matching the message.
+
+Each check ends in one of four results, which are written to the validator log:
+
+* `accept`: the message is signed.
+* `reject` (logged as `REJECTED`): the message is marked as rejected and is never signed.
+* `retry` (logged as `RETRY`): the data needed for the check was not available yet (for example, an RPC call failed); the message is checked again later.
+* `hold` (logged as `HOLD`): the portal implementation does not match `portal_impl_codehash`; the message is not signed while the mismatch persists.
