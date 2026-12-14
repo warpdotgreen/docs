@@ -1,6 +1,19 @@
 # Attestations
 
-Attestations are a way to prove that you still have access to your cold XCH key. Each week (and during deployment), validator 0 will generate a random challenge via:
+Attestations are a way to prove that you still have access to your cold keys: your cold XCH key and your cold EVM address. Each attestation is a signature over a 32-byte challenge.
+
+## Challenges
+
+The warp.green attestations service issues the challenges. Each challenge is the header hash of a recent Chia block: the service takes the block 64 blocks below the current peak, then uses the header hash of the transaction block before it. Because the challenge comes from the chain, it could not have been known in advance. Along with each challenge, the service publishes the block height it came from and links to that block on [XCHscan](https://xchscan.com/) and [SpaceScan](https://www.spacescan.io/), so anyone can check that the challenge equals the block's header hash.
+
+Challenges are numbered by week:
+
+* Up to week 12, a new challenge is issued every week (7 days).
+* After week 12, a new challenge is issued every 4 weeks (28 days), and the number advances by 4 (for example, 'Weeks #13-16').
+
+A new challenge is created the first time the service is queried after the current one has reached that age. Validators are expected to submit both a Chia and an EVM attestation for each challenge. Once a challenge is 14 days old, the service flags every validator that is still missing either one.
+
+During deployment, validator 0 instead generates a random challenge via:
 
 ```
 python3 cli.py rekey create-challenge
@@ -16,7 +29,9 @@ Example challenge:
 e5c6ef33e66149c6e0d694ebe3f2325ea5ac2a84e66635ce0a4355ce912443ca
 ```
 
-The challenge will be sent to you via a message. Once you have it, run:
+## Chia attestation
+
+Once you have the challenge, run:
 
 ```
 python3 cli.py rekey sign-challenge --challenge [challenge] --validator-index [index]
@@ -85,3 +100,16 @@ Signature is valid!
 ```
 
 Once validator 0 verifies an attestation,  he will reach with a 'check' emoji to the message containing it. Any validator is welcome to verify any attestations and react the same way.
+
+## EVM attestation
+
+The EVM attestation proves access to your cold EVM address (the Ethereum cold address you shared during [deployment](deployment.md)). It is an [EIP-712](https://eips.ethereum.org/EIPS/eip-712) typed-data signature made with that address over:
+
+* Domain: `name` = `warp.green Validator Attestations`, `version` = `1` (no chain id or verifying contract)
+* Primary type: `AttestationMessage`, with fields `challenge` (`bytes32`, the current challenge) and `validatorIndex` (`uint8`, your validator index)
+
+The attestation uses the same `{validator_index}-{signature}` format as the Chia attestation, with the signature in hex and without a `0x` prefix. The attestations service recovers the signing address from the signature and accepts the attestation only if it matches the cold EVM address registered for your validator index.
+
+{% hint style="info" %}
+The attestations service also checks each Chia attestation against the cold XCH key registered for your validator index, and accepts only one attestation per validator, chain, and challenge.
+{% endhint %}
