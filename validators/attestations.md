@@ -1,17 +1,17 @@
 # Attestations
 
-Attestations are a way to prove that you still have access to your cold keys: your cold XCH key and your cold EVM address. Each attestation is a signature over a 32-byte challenge.
+Attestations are a way to prove that you still have access to your cold keys: your cold XCH key and your cold EVM address. Each attestation is a signature over a message containing a 32-byte challenge and your validator index.
 
 ## Challenges
 
-The warp.green attestations service issues the challenges. Each challenge is the header hash of a recent Chia block: the service takes the block 64 blocks below the current peak, then uses the header hash of the transaction block before it. Because the challenge comes from the chain, it could not have been known in advance. Along with each challenge, the service publishes the block height it came from and links to that block on [XCHscan](https://xchscan.com/) and [SpaceScan](https://www.spacescan.io/), so anyone can check that the challenge equals the block's header hash.
+The warp.green attestations service issues the challenges. Each challenge is the header hash of a recent Chia block: the service takes the block 64 blocks below the current peak, then uses the header hash of the transaction block before it. A header hash cannot be predicted before its block exists, so a valid attestation proves the key was used after that block. Along with each challenge, the service publishes the block height it came from and links to that block on [XCHscan](https://xchscan.com/) and [SpaceScan](https://www.spacescan.io/), so anyone can check that the challenge equals the block's header hash.
 
 Challenges are numbered by week:
 
 * Up to week 12, a new challenge is issued every week (7 days).
-* After week 12, a new challenge is issued every 4 weeks (28 days), and the number advances by 4 (for example, 'Weeks #13-16').
+* From week 13, each challenge lasts 28 days and covers four weeks: week 13 is labelled 'Weeks #13-16', and the next challenge is week 17.
 
-A new challenge is created the first time the service is queried after the current one has reached that age. Validators are expected to submit both a Chia and an EVM attestation for each challenge. Once a challenge is 14 days old, the service flags every validator that is still missing either one.
+The service creates the next challenge the first time it is queried after the current one expires (7 or 28 days). Validators are expected to submit both a Chia and an EVM attestation for each challenge. Once a 28-day challenge is 14 days old, the service's `/notifications` endpoint lists each validator that has not submitted both. Weekly challenges are replaced after 7 days, so they are never listed.
 
 During deployment, validator 0 instead generates a random challenge via:
 
@@ -108,7 +108,7 @@ The EVM attestation proves access to your cold EVM address (the Ethereum cold ad
 * Domain: `name` = `warp.green Validator Attestations`, `version` = `1` (no chain id or verifying contract)
 * Primary type: `AttestationMessage`, with fields `challenge` (`bytes32`, the current challenge) and `validatorIndex` (`uint8`, your validator index)
 
-The attestation uses the same `{validator_index}-{signature}` format as the Chia attestation, with the signature in hex and without a `0x` prefix. The attestations service recovers the signing address from the signature and accepts the attestation only if it matches the cold EVM address registered for your validator index.
+The attestation uses the same `{validator_index}-{signature}` format as the Chia attestation. The signature must be hex without a `0x` prefix; the service rejects a prefixed one as `Invalid signature`. The attestations service recovers the signing address from the signature and accepts the attestation only if it matches the cold EVM address registered for your validator index.
 
 {% hint style="info" %}
 The attestations service also checks each Chia attestation against the cold XCH key registered for your validator index, and accepts only one attestation per validator, chain, and challenge.
