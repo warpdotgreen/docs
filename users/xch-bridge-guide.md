@@ -66,7 +66,7 @@ After your Ethereum wallet has been funded, you can set up a Chia wallet.
 
 ## Set up a Chia wallet
 
-While several Chia wallets exist, currently the bridge only supports wallets that use WalletConnect (e.g., [Sage](https://sagewallet.net/)), as well as [Goby](https://www.goby.app/). For this example, we will use the official Chia reference wallet. See the official Chia [wallet guide](https://docs.chia.net/reference-client/getting-started/wallet-guide/#use-the-chia-wallet) for instructions on setting up this wallet.
+While several Chia wallets exist, the bridge currently offers three ways to connect one: [Sage](https://sagewallet.net/), [Goby](https://www.goby.app/), and WalletConnect, which other WalletConnect-compatible wallets (such as the Chia reference wallet) can use. For this example, we will use the official Chia reference wallet. See the official Chia [wallet guide](https://docs.chia.net/reference-client/getting-started/wallet-guide/#use-the-chia-wallet) for instructions on setting up this wallet.
 
 You will need to add some XCH to the reference wallet in order to pay fees. In the image below, the wallet contains 0.001 XCH. Typically, this amount will be sufficient.
 
@@ -177,7 +177,7 @@ Each blockchain charges a fee to use its network. The size of each fee depends o
 
 In addition, a "toll" is automatically deducted for using the bridge. The toll is a small charge (either 0.001 XCH or 0.00001 ETH, depending on the chain where the transaction originated), collected solely to prevent network spam. This money does not go to the bridge or to its operators. Instead, it is redirected to the farmer/miner of the block which includes your transaction.
 
-Finally, the bridge itself charges a 0.3% tip for using the protocol. This tip is split among the bridge validators and helps to cover the costs associated with maintaining the bridge.
+Finally, the bridge itself charges a 0.3% tip for using the protocol. This tip is sent to the warp.green protocol (the portal contract) and helps to cover the costs associated with maintaining the bridge.
 
 For more information, see [our documentation](https://docs.warp.green/).
 {% endhint %}
