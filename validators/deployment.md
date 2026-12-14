@@ -208,13 +208,15 @@ Check that the implementation address `cast implementation` returns is the Porta
 
 ## Step 3: Run validator
 
-Before starting, create an empty file named `stops` in the same folder as `config.json` (the root of the 'cli' local copy, or `/app` when using the Docker image):
+Before starting, create an empty file named `stops` next to `config.json`:
 
 ```bash
 touch stops
 ```
 
-The validator uses this file to remember stop notes from the control channel (see below). If the file is missing, the validator logs `WARNING: Could not find the 'stops' file in the app's folder; please create an empty one` and keeps stop notes in memory only, so they are forgotten on restart. If the file exists but is not valid, the validator stops signing until it is fixed.
+When running from source, create it in the root of the 'cli' local copy. When using the Docker image, create it on the host and mount it at `/app/stops`, as shown in the [cli README](https://github.com/warpdotgreen/cli/blob/master/README.md) (`-v "$(pwd)"/stops:/app/stops`). A file created inside the container is lost when the container is replaced.
+
+The validator uses this file to remember stop notes from the control channel (see below). If the file is missing, the validator logs `WARNING: Could not find the 'stops' file in the app's folder; please create an empty one` and keeps stop notes in memory only, so they are forgotten on restart. If the file cannot be read or written, or contains anything other than the stop notes the validator wrote to it, the validator stops signing until it is fixed. Do not edit it by hand.
 
 You're now ready to run the validator software! Start it using:
 
