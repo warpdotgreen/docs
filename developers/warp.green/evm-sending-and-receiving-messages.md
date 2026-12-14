@@ -4,7 +4,11 @@ On EVM-based chains (Ethereum/Base), messages are sent and received via a [Porta
 
 ### Sending Messages
 
-Any contract (or user) that want to send a message can call the `sendMessage` function:
+{% hint style="info" %}
+The current validators only sign messages created by the ERC-20 bridge and the CAT bridge, and only messages to or from Chia. A message from any other sender is not signed, so it is never relayed. See the [spend policy](../../validators/deployment.md#spend-policy).
+{% endhint %}
+
+Any contract (or user) that wants to send a message can call the `sendMessage` function:
 
 ```
 function sendMessage(

@@ -2,7 +2,7 @@
 
 ### What is warp.green?
 
-warp.green is a protocol that allows messages to be passed between supported chains (Chia and Ethereum & Base) via a trusted set of validators. Any app can integrate with the protocol to communicate across blockchains. At launch, two basic apps were also provided: an ERC-20 bridge and a CAT bridge.
+warp.green is a protocol that allows messages to be passed between supported chains (Chia and Ethereum & Base) via a trusted set of validators. At launch, two basic apps were also provided: an ERC-20 bridge and a CAT bridge. Any app can send messages through the protocol, but the current validators only sign messages created by these two bridge apps; see the [spend policy](validators/deployment.md#spend-policy).
 
 ### What does 'Beta' mean?
 
