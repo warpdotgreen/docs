@@ -257,9 +257,9 @@ Before signing a message, the validator re-checks it against the chain it came f
 * From or to Ethereum or Base: the portal implementation on that chain must match `portal_impl_codehash`.
 * From Ethereum or Base: the message must come from the configured `ERC20Bridge` (wrapping an ERC-20 or ether) or from a WrappedCAT contract (unwrapping a CAT), with the transaction's amounts, tip, and balance changes matching the message.
 
-Each check ends in one of four results, which are written to the validator log:
+Each check ends in one of four results. The three that block signing are logged:
 
 * `accept`: the message is signed.
 * `reject` (logged as `REJECTED`): the message is marked as rejected and is never signed.
 * `retry` (logged as `RETRY`): the data needed for the check was not available yet (for example, an RPC call failed); the message is checked again later.
-* `hold` (logged as `HOLD`): the portal implementation does not match `portal_impl_codehash`; the message is not signed while the mismatch persists.
+* `hold` (logged as `HOLD`): the portal implementation does not match `portal_impl_codehash`; the message is not signed while the mismatch persists. For a message from Ethereum or Base, a mismatch found when the message is first read is logged as `portal impl hold; leaving unsigned`; the check before signing logs `HOLD`.
