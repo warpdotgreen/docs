@@ -214,7 +214,7 @@ python3 cli.py listen
 ```
 
 {% hint style="info" %}
-At startup, `listen` checks the control channel settings (`nostr.control_stop_authors`, `nostr.control_start_authors`) as well as `xch.portal_launcher_id` and the `portal_address`, `erc20_bridge_address`, `millieth_address`, and `portal_impl_codehash` values for both `eth` and `bse`. If any of them is missing or invalid, it exits with an error.
+At startup, `listen` exits with an error if `nostr.control_stop_authors` or `nostr.control_start_authors` is missing, empty, contains a key that is not 64-character hex, or shares a key with the other list, or if no control relays are configured. It also exits if `xch.portal_launcher_id` or any of the `portal_address`, `erc20_bridge_address`, `millieth_address`, and `portal_impl_codehash` keys for `eth` and `bse` is absent, or if the launcher id or one of the addresses is not valid hex. It does not catch values left empty: with an empty `portal_impl_codehash`, the validator starts normally and then holds every message from or to that chain. Fill in every value before starting.
 {% endhint %}
 
 ## Control channel
