@@ -22,7 +22,7 @@ After deploying the contract, store the contract address, as it will be used in 
 
 ## Step 2: Add your WrappedCAT Address to the Docs
 
-The [Contract Addresses](../developers/contract-addresses.md) page maintains an up-to-date list of all currently deployed WrappedCAT contracts. Make a PR to add your new contract address in this file: [https://github.com/warpdotgreen/docs/blob/master/developers/contract-addresses.md](../developers/contract-addresses.md)&#x20;
+The [Contract Addresses](../developers/contract-addresses.md) page lists the WrappedCAT contracts supported in the bridge UI. It does not list every WrappedCAT contract deployed through the deploy page. Make a PR to add your new contract address in this file: [https://github.com/warpdotgreen/docs/blob/master/developers/contract-addresses.md](../developers/contract-addresses.md)&#x20;
 
 New entries must be added at the end of the table under 'Base Mainnet.' No special description is needed for the PR, as context will be provided in a future PR. Please name your PR request "Add \[SYMBOL]".
 

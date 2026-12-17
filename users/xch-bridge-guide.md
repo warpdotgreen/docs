@@ -66,7 +66,7 @@ After your Ethereum wallet has been funded, you can set up a Chia wallet.
 
 ## Set up a Chia wallet
 
-While several Chia wallets exist, currently the bridge only supports wallets that use WalletConnect (e.g., [Sage](https://sagewallet.net/)), as well as [Goby](https://www.goby.app/). For this example, we will use the official Chia reference wallet. See the official Chia [wallet guide](https://docs.chia.net/reference-client/getting-started/wallet-guide/#use-the-chia-wallet) for instructions on setting up this wallet.
+The bridge connects to Chia wallets in three ways: [Sage](https://sagewallet.net/), [Goby](https://www.goby.app/), or WalletConnect, for other wallets that support it. This example uses the official Chia reference wallet over WalletConnect. See the official Chia [wallet guide](https://docs.chia.net/reference-client/getting-started/wallet-guide/#use-the-chia-wallet) for instructions on setting up this wallet.
 
 You will need to add some XCH to the reference wallet in order to pay fees. In the image below, the wallet contains 0.001 XCH. Typically, this amount will be sufficient.
 
@@ -122,7 +122,7 @@ Click `Connect Wallet`:
 
 <div align="center"><img src="../.gitbook/assets/eth_base_to_chia/15.png" alt="" width="800"></div>
 
-Click `Wallet Connect` if you are using the Chia reference wallet:
+Click `WalletConnect` if you are using the Chia reference wallet:
 
 <div align="center"><img src="../.gitbook/assets/eth_base_to_chia/16.png" alt="" width="800"></div>
 
@@ -144,7 +144,7 @@ The bridge will request an address from your wallet. It may perform other reques
 
 <div align="center"><img src="../.gitbook/assets/eth_base_to_chia/20.png" alt="" width="800"></div>
 
-Return to your web browser. You should see `Connected` displayed under `Wallet Connect`. If so, you can close this dialog:
+Return to your web browser. You should see `Connected` displayed under `WalletConnect`. If so, you can close this dialog:
 
 <div align="center"><img src="../.gitbook/assets/eth_base_to_chia/21.png" alt="" width="800"></div>
 
@@ -177,7 +177,7 @@ Each blockchain charges a fee to use its network. The size of each fee depends o
 
 In addition, a "toll" is automatically deducted for using the bridge. The toll is a small charge (either 0.001 XCH or 0.00001 ETH, depending on the chain where the transaction originated), collected solely to prevent network spam. This money does not go to the bridge or to its operators. Instead, it is redirected to the farmer/miner of the block which includes your transaction.
 
-Finally, the bridge itself charges a 0.3% tip for using the protocol. This tip is split among the bridge validators and helps to cover the costs associated with maintaining the bridge.
+Finally, the bridge itself charges a 0.3% tip for using the protocol. The bridge contracts send this tip to the warp.green portal contract.
 
 For more information, see [our documentation](https://docs.warp.green/).
 {% endhint %}

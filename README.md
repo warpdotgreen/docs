@@ -2,7 +2,7 @@
 
 ### What is warp.green?
 
-warp.green is a protocol that allows messages to be passed between supported chains (Chia and Ethereum & Base) via a trusted set of validators. Any app can integrate with the protocol to communicate across blockchains. At launch, two basic apps were also provided: an ERC-20 bridge and a CAT bridge.
+warp.green is a protocol that allows messages to be passed between supported chains (Chia and Ethereum & Base) via a trusted set of validators. At launch, two basic apps were also provided: an ERC-20 bridge and a CAT bridge. Any app can send messages through the protocol, but the current validators only sign messages created by these two bridge apps; see the [spend policy](validators/deployment.md#spend-policy).
 
 ### What does 'Beta' mean?
 
@@ -20,7 +20,7 @@ If you still have problems, please [contact us](users/contact-us.md).
 
 Security is a continuous effort. For this bridge, two aspects are important:
 
-* **Validators**: Compromising a supermajority of validators (i.e., 7 out of 11) could allow a malicious actor to take control of the protocol and apps built on top of it (e.g., bridges). During the selection process, technical ability and experience with highly-secure systems were a major consideration in the decision of whether to invite a party to become a validator or not.
+* **Validators**: Compromising 6 of the 10 validators could allow a malicious actor to take control of the protocol and apps built on top of it (e.g., bridges). During the selection process, technical ability and experience with highly-secure systems were a major consideration in the decision of whether to invite a party to become a validator or not.
 * **Code**: Alternatively, an exploit could lead to invalid messages being passed (in which case warped assets could lose their peg, and other apps using the bridge would also suffer). Before mainnet launch, Chia Network, Inc. has reviewed our chialisp puzzles, and our Solidity contracts have gone through [an audit](https://hacken.io/audits/warp.green) from Hacken, a firm specializing in blockchain security. We're also maintaining a [bug bounty ](https://github.com/warpdotgreen/cli/blob/master/SECURITY.md)pot with funds to be given for responsible disclosures. Shortly after launch, Zellic, another security-focused company, has performed [another audit](https://github.com/Zellic/publications/blob/master/warpdotgreen-cli%20-%20Zellic%20Audit%20Report.pdf) on our Solidity contracts.
 
 ### What are the fees associated with bridging?

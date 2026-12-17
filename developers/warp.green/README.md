@@ -13,6 +13,10 @@ warp.green is, at its core, a cross-chain messaging protocol - it allows sending
 
 <figure><img src="../../.gitbook/assets/image (1) (1) (1) (1) (1) (1).png" alt=""><figcaption><p>Message Structure Visualization</p></figcaption></figure>
 
+{% hint style="info" %}
+The current validators only sign messages created by the ERC-20 bridge and the CAT bridge, and only messages to or from Chia. A message from any other sender is not signed, so it is never relayed. See the [spend policy](../../validators/deployment.md#spend-policy).
+{% endhint %}
+
 While the structure of a message is the same, the process to send and retrieve on is different based on the type of blockchain (EVM/coinset) the operation is performed on. The pages in this section explain each process.
 
 ### Chain Ids
